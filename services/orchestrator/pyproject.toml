@@ -1,0 +1,33 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "reviewmesh-orchestrator"
+version = "0.1.0"
+description = "ReviewMesh LangGraph orchestrator with Postgres checkpointing and Redis Streams recovery"
+requires-python = ">=3.12"
+dependencies = [
+    "reviewmesh-shared",
+    "langgraph>=0.3",
+    "langgraph-checkpoint-postgres>=2.0",
+    "psycopg[binary,pool]>=3.1",
+    "pydantic-settings>=2.6",
+    "redis>=5.2",
+    "pyyaml>=6.0",
+    "httpx>=0.27",
+    "unidiff>=0.7.5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+    "types-PyYAML>=6.0",
+]
+
+[tool.uv.sources]
+reviewmesh-shared = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["orchestrator"]

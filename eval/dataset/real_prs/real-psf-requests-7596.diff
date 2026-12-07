@@ -1,0 +1,80 @@
+diff --git a/.github/workflows/lint.yml b/.github/workflows/lint.yml
+index 873536ef03..9d968108ff 100644
+--- a/.github/workflows/lint.yml
++++ b/.github/workflows/lint.yml
+@@ -15,7 +15,7 @@ jobs:
+       with:
+         persist-credentials: false
+     - name: Set up Python
+-      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
++      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+       with:
+         python-version: "3.x"
+     - name: Run pre-commit
+diff --git a/.github/workflows/publish.yml b/.github/workflows/publish.yml
+index c5db02c898..56bb9cff1c 100644
+--- a/.github/workflows/publish.yml
++++ b/.github/workflows/publish.yml
+@@ -28,7 +28,7 @@ jobs:
+           persist-credentials: false
+ 
+       - name: "Setup Python"
+-        uses: "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1" # v6.3.0
++        uses: "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97" # v7.0.0
+         with:
+           python-version: "3.x"
+ 
+diff --git a/.github/workflows/run-tests.yml b/.github/workflows/run-tests.yml
+index 6417e86e9c..b795c78c1e 100644
+--- a/.github/workflows/run-tests.yml
++++ b/.github/workflows/run-tests.yml
+@@ -24,7 +24,7 @@ jobs:
+       with:
+         persist-credentials: false
+     - name: Set up Python ${{ matrix.python-version }}
+-      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
++      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+       with:
+         python-version: ${{ matrix.python-version }}
+         cache: 'pip'
+@@ -49,7 +49,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - name: 'Set up Python 3.10'
+-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
++        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+         with:
+           python-version: '3.10'
+       - name: Install dependencies
+@@ -71,7 +71,7 @@ jobs:
+         with:
+           persist-credentials: false
+       - name: 'Set up Python 3.10'
+-        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
++        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+         with:
+           python-version: '3.10'
+       - name: Install dependencies
+diff --git a/.github/workflows/typecheck.yml b/.github/workflows/typecheck.yml
+index 70e62128fd..45f03068ee 100644
+--- a/.github/workflows/typecheck.yml
++++ b/.github/workflows/typecheck.yml
+@@ -19,7 +19,7 @@ jobs:
+         persist-credentials: false
+ 
+     - name: Set up Python
+-      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
++      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+       with:
+         python-version: ${{ matrix.python-version }}
+ 
+diff --git a/.github/workflows/zizmor.yml b/.github/workflows/zizmor.yml
+index f4a61a914c..bee888d514 100644
+--- a/.github/workflows/zizmor.yml
++++ b/.github/workflows/zizmor.yml
+@@ -21,4 +21,4 @@ jobs:
+           persist-credentials: false
+ 
+       - name: Run zizmor 🌈
+-        uses: zizmorcore/zizmor-action@71321a20a9ded102f6e9ce5718a2fcec2c4f70d8 # v0.5.2
++        uses: zizmorcore/zizmor-action@6599ee8b7a49aef6a770f63d261d214911a7ce02 # v0.6.0

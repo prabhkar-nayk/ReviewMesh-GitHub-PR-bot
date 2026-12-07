@@ -1,0 +1,11 @@
+{
+  "id": "seeded-15-unsafe-deserialization",
+  "pr_number": 1015,
+  "title": "Seeded PR 15: unsafe-deserialization",
+  "changed_files": [
+    {
+      "path": "v2/app/cache/serializer.py",
+      "diff": "--- a/v2/app/cache/serializer.py\n+++ b/v2/app/cache/serializer.py\n@@ -0,0 +1,3 @@\n+import pickle\n+def load_session(raw: bytes):\n+    return pickle.loads(raw)\n"
+    }
+  ]
+}

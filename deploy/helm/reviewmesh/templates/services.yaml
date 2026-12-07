@@ -1,0 +1,120 @@
+{{- $commonLabels := include "reviewmesh.labels" . -}}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  labels:
+    app.kubernetes.io/name: gateway
+    {{- $commonLabels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: gateway
+  ports:
+    - name: http
+      port: {{ .Values.services.gateway.port }}
+      targetPort: http
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator
+  labels:
+    app.kubernetes.io/name: orchestrator
+    {{- $commonLabels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: orchestrator
+  ports:
+    - name: metrics
+      port: {{ .Values.services.orchestrator.port }}
+      targetPort: {{ .Values.services.orchestrator.port }}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-repo-reader
+  labels:
+    app.kubernetes.io/name: mcp-repo-reader
+    {{- $commonLabels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mcp-repo-reader
+  ports:
+    - name: http
+      port: {{ .Values.services.mcpRepoReader.port }}
+      targetPort: http
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-analysis
+  labels:
+    app.kubernetes.io/name: mcp-analysis
+    {{- $commonLabels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mcp-analysis
+  ports:
+    - name: http
+      port: {{ .Values.services.mcpAnalysis.port }}
+      targetPort: http
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-logic
+  labels:
+    app.kubernetes.io/name: agent-logic
+    {{- $commonLabels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: agent-logic
+  ports:
+    - name: http
+      port: {{ .Values.services.agentLogic.port }}
+      targetPort: http
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-security
+  labels:
+    app.kubernetes.io/name: agent-security
+    {{- $commonLabels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: agent-security
+  ports:
+    - name: http
+      port: {{ .Values.services.agentSecurity.port }}
+      targetPort: http
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-tests
+  labels:
+    app.kubernetes.io/name: agent-tests
+    {{- $commonLabels | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: agent-tests
+  ports:
+    - name: http
+      port: {{ .Values.services.agentTests.port }}
+      targetPort: http

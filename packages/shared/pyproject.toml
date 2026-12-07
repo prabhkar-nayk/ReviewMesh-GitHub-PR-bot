@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reviewmesh-shared"
+version = "0.1.0"
+description = "Shared contracts, models, and logging for ReviewMesh"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "sqlalchemy[asyncio]>=2.0,<2.1.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.1",
+    "structlog>=24.1",
+    "python-dotenv>=1.0",
+    "uuid6>=2024.1",
+    "prometheus-client>=0.21",
+    "opentelemetry-api>=1.28",
+    "opentelemetry-sdk>=1.28",
+    "opentelemetry-exporter-otlp-proto-http>=1.28",
+    "opentelemetry-instrumentation-fastapi>=0.49b0",
+    "opentelemetry-instrumentation-httpx>=0.49b0",
+    "opentelemetry-instrumentation-sqlalchemy>=0.49b0",
+    "opentelemetry-instrumentation-redis>=0.49b0",
+    "pyjwt[crypto]>=2.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-cov>=6.0",
+    "testcontainers[postgres,redis]>=4.9",
+    "pip-audit>=2.7",
+    "mypy>=1.10",
+    "ruff>=0.4",
+]
+
+[tool.setuptools]
+packages = ["shared", "shared.db"]
+
+[tool.setuptools.package-data]
+shared = ["*.py"]
+
+[tool.setuptools.package-dir]
+shared = "."

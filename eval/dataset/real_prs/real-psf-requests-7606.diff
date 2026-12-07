@@ -1,0 +1,13 @@
+diff --git a/.pre-commit-config.yaml b/.pre-commit-config.yaml
+index 5078199bca..8ee5c5c2e1 100644
+--- a/.pre-commit-config.yaml
++++ b/.pre-commit-config.yaml
+@@ -13,7 +13,7 @@ repos:
+     args: [--fix=auto]
+   - id: trailing-whitespace
+ - repo: https://github.com/astral-sh/ruff-pre-commit
+-  rev: v0.16.1
++  rev: v0.16.2
+   hooks:
+     - id: ruff-check
+       args: [--fix]

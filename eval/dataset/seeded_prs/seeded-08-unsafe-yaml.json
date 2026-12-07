@@ -1,0 +1,11 @@
+{
+  "id": "seeded-08-unsafe-yaml",
+  "pr_number": 1008,
+  "title": "Seeded PR 8: unsafe-yaml",
+  "changed_files": [
+    {
+      "path": "v1/app/config/loader.py",
+      "diff": "--- a/v1/app/config/loader.py\n+++ b/v1/app/config/loader.py\n@@ -0,0 +1,3 @@\n+import yaml\n+def parse_yaml(text: str):\n+    return yaml.load(text, Loader=yaml.Loader)\n"
+    }
+  ]
+}

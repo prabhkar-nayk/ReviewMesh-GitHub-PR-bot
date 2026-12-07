@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  lint-and-typecheck:
+    name: Ruff & Mypy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-packages
+      - name: Ruff lint
+        run: uv run ruff check packages services eval
+      - name: Ruff format check
+        run: uv run ruff format --check packages services eval
+      - name: Mypy static type check
+        run: >
+          uv run mypy
+          services/gateway/gateway
+          services/orchestrator/orchestrator
+          services/agent-logic/agent_logic
+          services/agent-security/agent_security
+          services/agent-tests/agent_tests
+          services/mcp-analysis/mcp_analysis
+          services/mcp-repo-reader/mcp_repo_reader
+
+  test-and-eval:
+    name: Tests (Testcontainers + >=70% Coverage) & Offline Eval
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --all-packages
+      - name: Run pytest with coverage >= 70%
+        run: >
+          uv run pytest
+          packages/shared/tests
+          services/gateway/tests
+          services/orchestrator/tests
+          services/mcp-analysis/tests
+          --cov=packages/shared
+          --cov=services/gateway/gateway
+          --cov=services/orchestrator/orchestrator
+          --cov=services/mcp-analysis/mcp_analysis
+          --cov-report=term-missing
+          --cov-fail-under=70
+      - name: Run offline evaluation smoke test (4 seeded PRs)
+        run: uv run python eval/smoke_eval.py
+
+  security-scans:
+    name: Gitleaks, pip-audit & Trivy Image Scans
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gateway
+            dockerfile: services/gateway/Dockerfile
+          - name: orchestrator
+            dockerfile: services/orchestrator/Dockerfile
+          - name: agent-logic
+            dockerfile: services/agent-logic/Dockerfile
+          - name: agent-security
+            dockerfile: services/agent-security/Dockerfile
+          - name: agent-tests
+            dockerfile: services/agent-tests/Dockerfile
+          - name: mcp-analysis
+            dockerfile: services/mcp-analysis/Dockerfile
+          - name: mcp-repo-reader
+            dockerfile: services/mcp-repo-reader/Dockerfile
+          - name: analyzer
+            dockerfile: images/analyzer/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks secret scan
+        if: matrix.name == 'gateway'
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Python dependency audit (pip-audit)
+        if: matrix.name == 'gateway'
+        uses: astral-sh/setup-uv@v5
+      - if: matrix.name == 'gateway'
+        run: |
+          uv sync --all-packages
+          uv run pip-audit
+      - name: Build Docker image
+        run: docker build -t reviewmesh-${{ matrix.name }}:ci -f ${{ matrix.dockerfile }} .
+      - name: Trivy vulnerability scan (HIGH, CRITICAL)
+        uses: aquasecurity/trivy-action@0.29.0
+        with:
+          image-ref: reviewmesh-${{ matrix.name }}:ci
+          format: table
+          exit-code: "1"
+          ignore-unfixed: true
+          severity: "HIGH,CRITICAL"

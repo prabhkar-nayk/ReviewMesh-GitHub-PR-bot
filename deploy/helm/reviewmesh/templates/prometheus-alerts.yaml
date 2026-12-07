@@ -1,0 +1,53 @@
+{{- if .Values.observability.prometheusRule.enabled }}
+{{- $commonLabels := include "reviewmesh.labels" . -}}
+
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: reviewmesh-alerts
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  groups:
+    - name: reviewmesh.rules
+      rules:
+        - alert: ReviewMeshQueueAgeHigh
+          expr: reviewmesh_queue_depth > {{ .Values.observability.prometheusRule.queueDepthThreshold }}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ReviewMesh job queue depth is elevated"
+            description: "Queue {{ "{{" }} $labels.stream {{ "}}" }} has had > {{ .Values.observability.prometheusRule.queueDepthThreshold }} pending jobs for 5m."
+
+        - alert: ReviewMeshElevatedErrorRate
+          expr: |
+            sum(rate(reviewmesh_run_duration_seconds_count{status="failed"}[5m]))
+            /
+            clamp_min(sum(rate(reviewmesh_run_duration_seconds_count[5m])), 0.001)
+            > {{ .Values.observability.prometheusRule.errorRateThreshold }}
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ReviewMesh elevated run error rate (>5%)"
+            description: "More than 5% of orchestrator review runs have failed over the last 5 minutes."
+
+        - alert: ReviewMeshDailyCostThreshold
+          expr: sum(increase(reviewmesh_cost_usd_total[24h])) > {{ .Values.observability.prometheusRule.dailyCostThresholdUsd }}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ReviewMesh 24h LLM spend exceeded threshold"
+            description: "Cumulative 24h LLM spend exceeded ${{ .Values.observability.prometheusRule.dailyCostThresholdUsd }}."
+
+        - alert: ReviewMeshRepeatedInjectionAttempts
+          expr: sum(increase(reviewmesh_injection_flags_total[15m])) >= {{ .Values.observability.prometheusRule.injectionSpikeThreshold }}
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Repeated prompt/diff injection attempts detected"
+            description: "At least {{ .Values.observability.prometheusRule.injectionSpikeThreshold }} injection flags were triggered in the last 15 minutes."
+{{- end }}

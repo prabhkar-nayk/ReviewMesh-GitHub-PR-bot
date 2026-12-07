@@ -1,0 +1,58 @@
+diff --git a/CHANGES.rst b/CHANGES.rst
+index 129b58e7b5..1b3a664503 100644
+--- a/CHANGES.rst
++++ b/CHANGES.rst
+@@ -29,7 +29,11 @@ Unreleased
+ -   ``Flask.select_jinja_autoescape`` uses case-insensitive comparison instead
+     of only lower case file extensions. :pr:`6012`
+ -   Fix parsing IPv6 with port in ``run`` and the test client. :pr:`6096`
+--   Add ``app.query`` route decorator for the HTTP QUERY method.
++-   Add ``app.query`` route decorator for the HTTP QUERY method. ``MethodView``
++    subclasses with a ``query`` method handle it.
++-   ``MethodView`` only registers callable attributes as HTTP method handlers.
++    A non-callable attribute such as ``query = None`` is ignored instead of
++    causing a 500 error.
+ 
+ 
+ Version 3.1.3
+diff --git a/src/flask/views.py b/src/flask/views.py
+index c8ea7ab42c..37ec1c2828 100644
+--- a/src/flask/views.py
++++ b/src/flask/views.py
+@@ -173,7 +173,7 @@ def __init_subclass__(cls, **kwargs: t.Any) -> None:
+                     methods.update(base.methods)  # type: ignore[attr-defined]
+ 
+             for key in http_method_funcs:
+-                if hasattr(cls, key):
++                if callable(getattr(cls, key, None)):
+                     methods.add(key.upper())
+ 
+             if methods:
+diff --git a/tests/test_views.py b/tests/test_views.py
+index c641b14c00..52930777fb 100644
+--- a/tests/test_views.py
++++ b/tests/test_views.py
+@@ -269,3 +269,23 @@ def dispatch_request(self):
+     app.add_url_rule("/", view_func=CountInit.as_view("index"))
+     assert client.get("/").data == b"1"
+     assert client.get("/").data == b"1"
++
++
++def test_non_callable_attribute_is_not_a_method(app, client):
++    """A data attribute named like an HTTP method is not a handler.
++
++    ``query`` is a common attribute name (for example a SQLAlchemy
++    ``Model.query`` shortcut). Only callables register a method.
++    """
++
++    class Item(flask.views.MethodView):
++        query = None
++
++        def get(self):
++            return "GET"
++
++    assert Item.methods == {"GET"}
++    app.add_url_rule("/", view_func=Item.as_view("index"))
++    assert client.get("/").data == b"GET"
++    assert client.open("/", method="QUERY").status_code == 405
++    assert client.open("/", method="OPTIONS").allow == {"GET", "HEAD", "OPTIONS"}

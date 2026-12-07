@@ -1,0 +1,30 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.12",
+  "extraPaths": [
+    "packages",
+    "services/gateway",
+    "services/orchestrator",
+    "services/agent-logic",
+    "services/agent-security",
+    "services/agent-tests",
+    "services/mcp-analysis",
+    "services/mcp-repo-reader"
+  ],
+  "executionEnvironments": [
+    {
+      "root": ".",
+      "extraPaths": [
+        "packages",
+        "services/gateway",
+        "services/orchestrator",
+        "services/agent-logic",
+        "services/agent-security",
+        "services/agent-tests",
+        "services/mcp-analysis",
+        "services/mcp-repo-reader"
+      ]
+    }
+  ]
+}

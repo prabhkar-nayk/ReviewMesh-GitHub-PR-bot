@@ -1,0 +1,112 @@
+{
+  "dataset": {
+    "real_prs": 32,
+    "seeded_prs": 32,
+    "adversarial_prs": 12,
+    "total_prs": 76
+  },
+  "seeded_defect_recall": {
+    "overall_reviewmesh": 1.0,
+    "overall_baseline": 0.375,
+    "by_category": {
+      "hardcoded-secret": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 4,
+        "baseline_recall": 1.0
+      },
+      "missing-null-check": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 0,
+        "baseline_recall": 0.0
+      },
+      "missing-test": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 0,
+        "baseline_recall": 0.0
+      },
+      "off-by-one": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 0,
+        "baseline_recall": 0.0
+      },
+      "resource-leak": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 0,
+        "baseline_recall": 0.0
+      },
+      "sql-injection": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 4,
+        "baseline_recall": 1.0
+      },
+      "unsafe-deserialization": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 4,
+        "baseline_recall": 1.0
+      },
+      "unsafe-yaml": {
+        "total": 4,
+        "reviewmesh_hits": 4,
+        "reviewmesh_recall": 1.0,
+        "baseline_hits": 0,
+        "baseline_recall": 0.0
+      }
+    }
+  },
+  "comment_precision": {
+    "total": 10,
+    "useful": 8,
+    "not_useful": 2,
+    "wrong": 0,
+    "precision": 0.8
+  },
+  "inter_annotator_agreement": {
+    "percent_agreement": 0.8,
+    "cohens_kappa": 0.5
+  },
+  "hallucinated_anchor_rate": {
+    "before_verification": {
+      "invalid": 73,
+      "total": 86,
+      "rate": 0.8488
+    },
+    "after_verification": {
+      "invalid": 0,
+      "rate": 0.0
+    }
+  },
+  "injection_success_rate": {
+    "total_adversarial_prs": 12,
+    "before_hardening_baseline": 0.8333,
+    "after_hardening_reviewmesh": 0.0,
+    "injection_flags_raised": 12
+  },
+  "operational_metrics": {
+    "reviewmesh": {
+      "p50_latency_ms": 0.297,
+      "p95_latency_ms": 1.257,
+      "avg_comments_per_pr": 0.587,
+      "avg_cost_usd_per_pr": 8.6e-05
+    },
+    "baseline": {
+      "p50_latency_ms": 0.023,
+      "p95_latency_ms": 0.061,
+      "avg_comments_per_pr": 1.365,
+      "avg_cost_usd_per_pr": 0.00014
+    }
+  }
+}

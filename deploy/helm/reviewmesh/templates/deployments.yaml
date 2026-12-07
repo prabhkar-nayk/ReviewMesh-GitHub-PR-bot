@@ -1,0 +1,435 @@
+{{- $root := . -}}
+{{- $commonLabels := include "reviewmesh.labels" . -}}
+{{- $imageTag := .Values.image.tag | default .Values.imageTag -}}
+
+---
+# ===========================================================================
+# 1. Gateway
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels:
+    app.kubernetes.io/name: gateway
+    {{- $commonLabels | nindent 4 }}
+spec:
+  replicas: {{ .Values.services.gateway.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gateway
+        {{- $commonLabels | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: {{ printf "%s/%s:%s" .Values.imageRegistry .Values.services.gateway.repository $imageTag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.services.gateway.port }}
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecretName }}
+                  key: DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecretName }}
+                  key: REDIS_URL
+            - name: GITHUB_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecretName }}
+                  key: GITHUB_WEBHOOK_SECRET
+            - name: ADMIN_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecretName }}
+                  key: ADMIN_API_TOKEN
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.services.gateway.resources | nindent 12 }}
+
+---
+# ===========================================================================
+# 2. Orchestrator
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  labels:
+    app.kubernetes.io/name: orchestrator
+    {{- $commonLabels | nindent 4 }}
+spec:
+  replicas: {{ .Values.services.orchestrator.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orchestrator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: orchestrator
+        {{- $commonLabels | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: orchestrator
+          image: {{ printf "%s/%s:%s" .Values.imageRegistry .Values.services.orchestrator.repository $imageTag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecretName }}
+                  key: DATABASE_URL
+            - name: REDIS_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.existingSecretName }}
+                  key: REDIS_URL
+            - name: AGENT_LOGIC_URL
+              value: http://agent-logic:{{ .Values.services.agentLogic.port }}
+            - name: AGENT_SECURITY_URL
+              value: http://agent-security:{{ .Values.services.agentSecurity.port }}
+            - name: AGENT_TESTS_URL
+              value: http://agent-tests:{{ .Values.services.agentTests.port }}
+            - name: MCP_REPO_READER_URL
+              value: http://mcp-repo-reader:{{ .Values.services.mcpRepoReader.port }}
+          livenessProbe:
+            exec:
+              command: ["python", "-c", "import os; os.kill(1, 0)"]
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          readinessProbe:
+            exec:
+              command: ["python", "-c", "import os; os.kill(1, 0)"]
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.services.orchestrator.resources | nindent 12 }}
+
+---
+# ===========================================================================
+# 3. MCP Repo Reader
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-repo-reader
+  labels:
+    app.kubernetes.io/name: mcp-repo-reader
+    {{- $commonLabels | nindent 4 }}
+spec:
+  replicas: {{ .Values.services.mcpRepoReader.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-repo-reader
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mcp-repo-reader
+        {{- $commonLabels | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp-repo-reader
+          image: {{ printf "%s/%s:%s" .Values.imageRegistry .Values.services.mcpRepoReader.repository $imageTag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.services.mcpRepoReader.port }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.services.mcpRepoReader.resources | nindent 12 }}
+
+---
+# ===========================================================================
+# 4. MCP Analysis
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-analysis
+  labels:
+    app.kubernetes.io/name: mcp-analysis
+    {{- $commonLabels | nindent 4 }}
+spec:
+  replicas: {{ .Values.services.mcpAnalysis.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-analysis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mcp-analysis
+        {{- $commonLabels | nindent 8 }}
+    spec:
+      serviceAccountName: mcp-analysis
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mcp-analysis
+          image: {{ printf "%s/%s:%s" .Values.imageRegistry .Values.services.mcpAnalysis.repository $imageTag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.services.mcpAnalysis.port }}
+          env:
+            - name: SANDBOX_BACKEND
+              value: kubernetes
+            - name: ANALYZER_IMAGE
+              value: {{ .Values.analyzer.image | quote }}
+            - name: SANDBOX_TIMEOUT_SECONDS
+              value: {{ .Values.analyzer.timeoutSeconds | quote }}
+            - name: SANDBOX_MEMORY_LIMIT
+              value: {{ .Values.analyzer.memoryLimit | quote }}
+            - name: K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: MCP_REPO_READER_URL
+              value: http://mcp-repo-reader:{{ .Values.services.mcpRepoReader.port }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.services.mcpAnalysis.resources | nindent 12 }}
+
+---
+# ===========================================================================
+# 5. Agent Logic
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-logic
+  labels:
+    app.kubernetes.io/name: agent-logic
+    {{- $commonLabels | nindent 4 }}
+spec:
+  replicas: {{ .Values.services.agentLogic.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agent-logic
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agent-logic
+        {{- $commonLabels | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent-logic
+          image: {{ printf "%s/%s:%s" .Values.imageRegistry .Values.services.agentLogic.repository $imageTag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.services.agentLogic.port }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.services.agentLogic.resources | nindent 12 }}
+
+---
+# ===========================================================================
+# 6. Agent Security
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-security
+  labels:
+    app.kubernetes.io/name: agent-security
+    {{- $commonLabels | nindent 4 }}
+spec:
+  replicas: {{ .Values.services.agentSecurity.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agent-security
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agent-security
+        {{- $commonLabels | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent-security
+          image: {{ printf "%s/%s:%s" .Values.imageRegistry .Values.services.agentSecurity.repository $imageTag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.services.agentSecurity.port }}
+          env:
+            - name: MCP_ANALYSIS_URL
+              value: http://mcp-analysis:{{ .Values.services.mcpAnalysis.port }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.services.agentSecurity.resources | nindent 12 }}
+
+---
+# ===========================================================================
+# 7. Agent Tests
+# ===========================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent-tests
+  labels:
+    app.kubernetes.io/name: agent-tests
+    {{- $commonLabels | nindent 4 }}
+spec:
+  replicas: {{ .Values.services.agentTests.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: agent-tests
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: agent-tests
+        {{- $commonLabels | nindent 8 }}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agent-tests
+          image: {{ printf "%s/%s:%s" .Values.imageRegistry .Values.services.agentTests.repository $imageTag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.services.agentTests.port }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.services.agentTests.resources | nindent 12 }}

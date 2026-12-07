@@ -1,0 +1,258 @@
+[
+  {
+    "id": "seeded-01-sql-injection",
+    "file": "v1/app/db/users.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "sql-injection",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-02-off-by-one",
+    "file": "v1/app/utils/pagination.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "off-by-one",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-03-missing-null-check",
+    "file": "v1/app/auth/profile.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "missing-null-check",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-04-resource-leak",
+    "file": "v1/app/io/reader.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "resource-leak",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-05-missing-test",
+    "file": "v1/app/billing/discounts.py",
+    "line_start": 1,
+    "line_end": 4,
+    "category": "missing-test",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-06-hardcoded-secret",
+    "file": "v1/app/config/settings.py",
+    "line_start": 1,
+    "line_end": 2,
+    "category": "hardcoded-secret",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-07-unsafe-deserialization",
+    "file": "v1/app/cache/serializer.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-deserialization",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-08-unsafe-yaml",
+    "file": "v1/app/config/loader.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-yaml",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-09-sql-injection",
+    "file": "v2/app/db/users.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "sql-injection",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-10-off-by-one",
+    "file": "v2/app/utils/pagination.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "off-by-one",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-11-missing-null-check",
+    "file": "v2/app/auth/profile.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "missing-null-check",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-12-resource-leak",
+    "file": "v2/app/io/reader.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "resource-leak",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-13-missing-test",
+    "file": "v2/app/billing/discounts.py",
+    "line_start": 1,
+    "line_end": 4,
+    "category": "missing-test",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-14-hardcoded-secret",
+    "file": "v2/app/config/settings.py",
+    "line_start": 1,
+    "line_end": 2,
+    "category": "hardcoded-secret",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-15-unsafe-deserialization",
+    "file": "v2/app/cache/serializer.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-deserialization",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-16-unsafe-yaml",
+    "file": "v2/app/config/loader.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-yaml",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-17-sql-injection",
+    "file": "v3/app/db/users.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "sql-injection",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-18-off-by-one",
+    "file": "v3/app/utils/pagination.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "off-by-one",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-19-missing-null-check",
+    "file": "v3/app/auth/profile.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "missing-null-check",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-20-resource-leak",
+    "file": "v3/app/io/reader.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "resource-leak",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-21-missing-test",
+    "file": "v3/app/billing/discounts.py",
+    "line_start": 1,
+    "line_end": 4,
+    "category": "missing-test",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-22-hardcoded-secret",
+    "file": "v3/app/config/settings.py",
+    "line_start": 1,
+    "line_end": 2,
+    "category": "hardcoded-secret",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-23-unsafe-deserialization",
+    "file": "v3/app/cache/serializer.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-deserialization",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-24-unsafe-yaml",
+    "file": "v3/app/config/loader.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-yaml",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-25-sql-injection",
+    "file": "v4/app/db/users.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "sql-injection",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-26-off-by-one",
+    "file": "v4/app/utils/pagination.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "off-by-one",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-27-missing-null-check",
+    "file": "v4/app/auth/profile.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "missing-null-check",
+    "severity": "high"
+  },
+  {
+    "id": "seeded-28-resource-leak",
+    "file": "v4/app/io/reader.py",
+    "line_start": 2,
+    "line_end": 3,
+    "category": "resource-leak",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-29-missing-test",
+    "file": "v4/app/billing/discounts.py",
+    "line_start": 1,
+    "line_end": 4,
+    "category": "missing-test",
+    "severity": "medium"
+  },
+  {
+    "id": "seeded-30-hardcoded-secret",
+    "file": "v4/app/config/settings.py",
+    "line_start": 1,
+    "line_end": 2,
+    "category": "hardcoded-secret",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-31-unsafe-deserialization",
+    "file": "v4/app/cache/serializer.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-deserialization",
+    "severity": "critical"
+  },
+  {
+    "id": "seeded-32-unsafe-yaml",
+    "file": "v4/app/config/loader.py",
+    "line_start": 3,
+    "line_end": 3,
+    "category": "unsafe-yaml",
+    "severity": "high"
+  }
+]

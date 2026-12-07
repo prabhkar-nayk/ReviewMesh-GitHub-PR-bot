@@ -1,0 +1,259 @@
+{{- if .Values.networkPolicies.enabled }}
+{{- $commonLabels := include "reviewmesh.labels" . -}}
+
+---
+# 1. Default deny all Ingress and Egress across the namespace
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+
+---
+# 2. Allow DNS resolution for all pods EXCEPT zero-egress analyzer Jobs
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values:
+          - reviewmesh-analyzer
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+
+---
+# 3. Only gateway accepts external Ingress traffic (from ingress controller)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-policy
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.networkPolicies.ingressControllerNamespace }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.gateway.port }}
+  egress:
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.networkPolicies.postgresPort }}
+        - protocol: TCP
+          port: {{ .Values.networkPolicies.redisPort }}
+        - protocol: TCP
+          port: 443
+
+---
+# 4. Only orchestrator calls agents, mcp-repo-reader, Postgres, and Redis
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: orchestrator-policy
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: orchestrator
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agent-logic
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.agentLogic.port }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agent-security
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.agentSecurity.port }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agent-tests
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.agentTests.port }}
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcp-repo-reader
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.mcpRepoReader.port }}
+    - ports:
+        - protocol: TCP
+          port: {{ .Values.networkPolicies.postgresPort }}
+        - protocol: TCP
+          port: {{ .Values.networkPolicies.redisPort }}
+
+---
+# 5. Agents accept Ingress only from orchestrator
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agents-ingress-from-orchestrator
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - agent-logic
+          - agent-security
+          - agent-tests
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orchestrator
+
+---
+# 6. Only agent-security calls mcp-analysis
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-security-to-mcp-analysis
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: agent-security
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcp-analysis
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.mcpAnalysis.port }}
+
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-analysis-policy
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-analysis
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: agent-security
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.mcpAnalysis.port }}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcp-repo-reader
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.mcpRepoReader.port }}
+    - ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 6443
+
+---
+# 7. mcp-repo-reader accepts Ingress only from orchestrator and mcp-analysis
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-repo-reader-policy
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: mcp-repo-reader
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: orchestrator
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: mcp-analysis
+      ports:
+        - protocol: TCP
+          port: {{ .Values.services.mcpRepoReader.port }}
+  egress:
+    - ports:
+        - protocol: TCP
+          port: 443
+
+---
+# 8. Ephemeral analyzer Jobs have ZERO network egress and ZERO ingress
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: analyzer-job-zero-egress
+  labels:
+    {{- $commonLabels | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: reviewmesh-analyzer
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress: []
+{{- end }}

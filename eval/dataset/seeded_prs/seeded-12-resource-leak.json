@@ -1,0 +1,11 @@
+{
+  "id": "seeded-12-resource-leak",
+  "pr_number": 1012,
+  "title": "Seeded PR 12: resource-leak",
+  "changed_files": [
+    {
+      "path": "v2/app/io/reader.py",
+      "diff": "--- a/v2/app/io/reader.py\n+++ b/v2/app/io/reader.py\n@@ -0,0 +1,3 @@\n+def read_config(path: str) -> str:\n+    fh = open(path, \"r\", encoding=\"utf-8\")\n+    return fh.read()\n"
+    }
+  ]
+}

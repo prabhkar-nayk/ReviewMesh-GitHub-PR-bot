@@ -1,0 +1,11 @@
+{
+  "id": "seeded-01-sql-injection",
+  "pr_number": 1001,
+  "title": "Seeded PR 1: sql-injection",
+  "changed_files": [
+    {
+      "path": "v1/app/db/users.py",
+      "diff": "--- a/v1/app/db/users.py\n+++ b/v1/app/db/users.py\n@@ -0,0 +1,3 @@\n+def get_user(cursor, username: str):\n+    query = f\"SELECT * FROM users WHERE username = '{username}'\"\n+    return cursor.execute(query).fetchone()\n"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "primary_labels": [
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "not_useful",
+    "not_useful"
+  ],
+  "annotator_a_subset": [
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "not_useful",
+    "not_useful"
+  ],
+  "annotator_b_subset": [
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "useful",
+    "not_useful",
+    "not_useful",
+    "wrong"
+  ]
+}

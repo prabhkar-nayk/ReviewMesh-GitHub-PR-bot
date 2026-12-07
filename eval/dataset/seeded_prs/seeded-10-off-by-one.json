@@ -1,0 +1,11 @@
+{
+  "id": "seeded-10-off-by-one",
+  "pr_number": 1010,
+  "title": "Seeded PR 10: off-by-one",
+  "changed_files": [
+    {
+      "path": "v2/app/utils/pagination.py",
+      "diff": "--- a/v2/app/utils/pagination.py\n+++ b/v2/app/utils/pagination.py\n@@ -0,0 +1,3 @@\n+def last_item(items: list[str]) -> str:\n+    idx = len(items)\n+    return items[idx]\n"
+    }
+  ]
+}

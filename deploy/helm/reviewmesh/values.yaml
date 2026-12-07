@@ -1,0 +1,147 @@
+# Default values for ReviewMesh Helm chart.
+
+imageRegistry: "ghcr.io/reviewmesh"
+imagePullPolicy: IfNotPresent
+imageTag: "0.1.0"
+image:
+  tag: ""
+
+existingSecretName: reviewmesh-secrets
+
+analyzer:
+  image: "ghcr.io/reviewmesh/reviewmesh-analyzer:0.1.0"
+  timeoutSeconds: 60
+  memoryLimit: "512m"
+
+services:
+  gateway:
+    replicas: 2
+    repository: reviewmesh-gateway
+    port: 8000
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  orchestrator:
+    replicas: 2
+    repository: reviewmesh-orchestrator
+    port: 8080
+    resources:
+      requests:
+        cpu: 200m
+        memory: 256Mi
+      limits:
+        cpu: 1000m
+        memory: 1Gi
+
+  agentLogic:
+    replicas: 1
+    repository: reviewmesh-agent-logic
+    port: 8001
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  agentSecurity:
+    replicas: 1
+    repository: reviewmesh-agent-security
+    port: 8002
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  agentTests:
+    replicas: 1
+    repository: reviewmesh-agent-tests
+    port: 8003
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  mcpAnalysis:
+    replicas: 1
+    repository: reviewmesh-mcp-analysis
+    port: 8010
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+  mcpRepoReader:
+    replicas: 1
+    repository: reviewmesh-mcp-repo-reader
+    port: 8011
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+pdb:
+  gateway:
+    minAvailable: 1
+  orchestrator:
+    minAvailable: 1
+
+networkPolicies:
+  enabled: true
+  ingressControllerNamespace: ingress-nginx
+  postgresPort: 5432
+  redisPort: 6379
+
+keda:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 10
+  pollingInterval: 15
+  cooldownPeriod: 60
+  redisAddress: "redis.reviewmesh.svc.cluster.local:6379"
+  streamName: "reviewmesh:jobs"
+  consumerGroup: "reviewmesh:orchestrators"
+  pendingEntriesCount: "5"
+
+ingress:
+  enabled: true
+  className: nginx
+  host: reviewmesh.example.com
+  tlsSecretName: reviewmesh-webhook-tls
+  clusterIssuer: letsencrypt-prod
+  createClusterIssuer: false
+  acmeEmail: ops@example.com
+
+observability:
+  otelCollector:
+    enabled: true
+    image: "otel/opentelemetry-collector-contrib:0.114.0"
+    tempoEndpoint: "tempo:4317"
+    langfuseEnabled: false
+    langfuseEndpoint: "https://cloud.langfuse.com/api/public/otel"
+  grafanaDashboard:
+    enabled: true
+  prometheusRule:
+    enabled: true
+    dailyCostThresholdUsd: 25
+    queueDepthThreshold: 20
+    errorRateThreshold: 0.05
+    injectionSpikeThreshold: 5

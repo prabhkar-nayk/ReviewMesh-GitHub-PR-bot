@@ -1,0 +1,13 @@
+diff --git a/docs/patterns/lazyloading.rst b/docs/patterns/lazyloading.rst
+index 658a1cd43c..208601ab95 100644
+--- a/docs/patterns/lazyloading.rst
++++ b/docs/patterns/lazyloading.rst
+@@ -73,7 +73,7 @@ function but internally imports the real function on first use::
+         def __call__(self, *args, **kwargs):
+             return self.view(*args, **kwargs)
+ 
+-What's important here is is that `__module__` and `__name__` are properly
++What's important here is that `__module__` and `__name__` are properly
+ set.  This is used by Flask internally to figure out how to name the
+ URL rules in case you don't provide a name for the rule yourself.
+ 

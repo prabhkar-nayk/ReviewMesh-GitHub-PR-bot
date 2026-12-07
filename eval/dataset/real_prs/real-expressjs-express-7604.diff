@@ -1,0 +1,71 @@
+diff --git a/lib/response.js b/lib/response.js
+index 0d5a4ae4d4d..c9d7eb181fb 100644
+--- a/lib/response.js
++++ b/lib/response.js
+@@ -400,8 +400,11 @@ res.sendFile = function sendFile(path, options, callback) {
+   // create file stream
+   var pathname = encodeURI(path);
+ 
+-  // wire application etag option to send
+-  opts.etag = this.app.enabled('etag');
++  // wire application etag option to send, unless the caller
++  // passed an explicit etag option for this response
++  if (opts.etag === undefined) {
++    opts.etag = this.app.enabled('etag');
++  }
+   var file = send(req, pathname, opts);
+ 
+   // transfer
+diff --git a/test/res.download.js b/test/res.download.js
+index f059ad13cbf..cd5b1496d7b 100644
+--- a/test/res.download.js
++++ b/test/res.download.js
+@@ -41,6 +41,19 @@ describe('res', function(){
+         .expect(200, '<p>{{user.name}}</p>', done)
+     })
+ 
++    it('should disable the ETag when the etag option is false', function (done) {
++      var app = express()
++
++      app.get('/', function (req, res) {
++        res.download('test/fixtures/user.html', { etag: false })
++      })
++
++      request(app)
++        .get('/')
++        .expect(utils.shouldNotHaveHeader('ETag'))
++        .expect(200, '<p>{{user.name}}</p>', done)
++    })
++
+     it('should respond with requested byte range', function (done) {
+       var app = express()
+ 
+diff --git a/test/res.sendFile.js b/test/res.sendFile.js
+index e4d0fbb04ef..a02f1d79133 100644
+--- a/test/res.sendFile.js
++++ b/test/res.sendFile.js
+@@ -92,6 +92,24 @@ describe('res', function(){
+       }
+     });
+ 
++    it('should disable the ETag function when the etag option is false', function (done) {
++      var app = createApp(path.resolve(fixtures, 'name.txt'), { etag: false });
++
++      request(app)
++      .get('/')
++      .expect(utils.shouldNotHaveHeader('ETag'))
++      .expect(200, 'tobi', done);
++    });
++
++    it('should enable the ETag function when the etag option is true', function (done) {
++      var app = createApp(path.resolve(fixtures, 'name.txt'), { etag: true }).disable('etag');
++
++      request(app)
++      .get('/')
++      .expect(utils.shouldHaveHeader('ETag'))
++      .expect(200, 'tobi', done);
++    });
++
+     it('should 404 for directory', function (done) {
+       var app = createApp(path.resolve(fixtures, 'blog'));
+ 

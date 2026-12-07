@@ -1,0 +1,11 @@
+{
+  "id": "seeded-05-missing-test",
+  "pr_number": 1005,
+  "title": "Seeded PR 5: missing-test",
+  "changed_files": [
+    {
+      "path": "v1/app/billing/discounts.py",
+      "diff": "--- a/v1/app/billing/discounts.py\n+++ b/v1/app/billing/discounts.py\n@@ -0,0 +1,4 @@\n+def apply_discount(total: float, vip: bool) -> float:\n+    if vip:\n+        return total * 0.8\n+    return total\n"
+    }
+  ]
+}

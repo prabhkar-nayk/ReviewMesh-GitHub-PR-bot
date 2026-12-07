@@ -1,0 +1,23 @@
+# Secrets & local keys
+.env
+.env.*
+!.env.example
+keys/*.pem
+keys/*.key
+
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db

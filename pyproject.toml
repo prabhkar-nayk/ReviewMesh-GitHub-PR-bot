@@ -1,0 +1,40 @@
+[tool.uv.workspace]
+members = ["packages/*", "services/*"]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+pythonVersion = "3.12"
+extraPaths = [
+    "packages",
+    "services/gateway",
+    "services/orchestrator",
+    "services/agent-logic",
+    "services/agent-security",
+    "services/agent-tests",
+    "services/mcp-analysis",
+    "services/mcp-repo-reader",
+]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = [
+    "packages",
+    "services/gateway",
+    "services/orchestrator",
+    "services/agent-logic",
+    "services/agent-security",
+    "services/agent-tests",
+    "services/mcp-analysis",
+    "services/mcp-repo-reader",
+]
+explicit_package_bases = true
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+ignore = ["B008", "BLE001", "S110", "TRY004"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

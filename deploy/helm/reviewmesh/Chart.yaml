@@ -1,0 +1,11 @@
+apiVersion: v2
+name: reviewmesh
+description: ReviewMesh secure multi-agent pull-request review platform
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+keywords:
+  - reviewmesh
+  - code-review
+  - ai-agents
+  - langgraph

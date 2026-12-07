@@ -1,0 +1,78 @@
+{{- if .Values.observability.grafanaDashboard.enabled }}
+{{- $commonLabels := include "reviewmesh.labels" . -}}
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reviewmesh-grafana-dashboard
+  labels:
+    grafana_dashboard: "1"
+    {{- $commonLabels | nindent 4 }}
+data:
+  reviewmesh-overview.json: |
+    {
+      "title": "ReviewMesh Observability",
+      "uid": "reviewmesh-overview",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "15s",
+      "panels": [
+        {
+          "id": 1,
+          "title": "Queue Depth (reviewmesh:jobs)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+          "targets": [
+            { "expr": "reviewmesh_queue_depth", "legendFormat": "{{ "{{" }}stream{{ "}}" }}" }
+          ]
+        },
+        {
+          "id": 2,
+          "title": "Run Duration p95 (seconds)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+          "targets": [
+            { "expr": "histogram_quantile(0.95, sum(rate(reviewmesh_run_duration_seconds_bucket[5m])) by (le, status))", "legendFormat": "{{ "{{" }}status{{ "}}" }}" }
+          ]
+        },
+        {
+          "id": 3,
+          "title": "Agent Latency p95 (seconds)",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+          "targets": [
+            { "expr": "histogram_quantile(0.95, sum(rate(reviewmesh_agent_latency_seconds_bucket[5m])) by (le, agent))", "legendFormat": "{{ "{{" }}agent{{ "}}" }}" }
+          ]
+        },
+        {
+          "id": 4,
+          "title": "LLM Spend Rate (USD/hr) & Tokens",
+          "type": "timeseries",
+          "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+          "targets": [
+            { "expr": "sum(increase(reviewmesh_cost_usd_total[1h])) by (agent)", "legendFormat": "cost {{ "{{" }}agent{{ "}}" }}" },
+            { "expr": "sum(increase(reviewmesh_tokens_total[1h])) by (agent)", "legendFormat": "tokens {{ "{{" }}agent{{ "}}" }}" }
+          ]
+        },
+        {
+          "id": 5,
+          "title": "Hallucinated Anchors Dropped & Injection Flags",
+          "type": "stat",
+          "gridPos": { "h": 6, "w": 12, "x": 0, "y": 16 },
+          "targets": [
+            { "expr": "sum(increase(reviewmesh_anchor_drops_total[1h]))", "legendFormat": "anchor_drops_1h" },
+            { "expr": "sum(increase(reviewmesh_injection_flags_total[1h]))", "legendFormat": "injection_flags_1h" }
+          ]
+        },
+        {
+          "id": 6,
+          "title": "Developer Feedback Ratio (+1 / total)",
+          "type": "gauge",
+          "gridPos": { "h": 6, "w": 12, "x": 12, "y": 16 },
+          "targets": [
+            { "expr": "reviewmesh_feedback_ratio", "legendFormat": "{{ "{{" }}feedback_type{{ "}}" }}" }
+          ]
+        }
+      ]
+    }
+{{- end }}

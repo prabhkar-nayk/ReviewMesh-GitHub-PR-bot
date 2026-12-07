@@ -1,0 +1,236 @@
+# ============================================================
+# ReviewMesh — Local Development Infrastructure
+# ============================================================
+#
+# Services:
+#   postgres  — primary relational store (port 5432)
+#   redis     — task queue & pub/sub, AOF persistence (port 6379)
+#   gateway   — FastAPI webhook receiver (port 8000)
+#
+# Usage:
+#   docker compose -f deploy/docker-compose.yml up -d
+#   docker compose -f deploy/docker-compose.yml logs -f gateway
+#
+# Smee (run separately on host — see README):
+#   npx smee-client --url https://smee.io/<YOUR_CHANNEL> \
+#                   --target http://localhost:8000/webhooks/github
+
+services:
+
+  # ----------------------------------------------------------
+  # PostgreSQL 16
+  # ----------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: reviewmesh-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: reviewmesh
+      POSTGRES_PASSWORD: reviewmesh
+      POSTGRES_DB: reviewmesh
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reviewmesh -d reviewmesh"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ----------------------------------------------------------
+  # Redis 7 — with AOF (Append-Only File) persistence
+  #
+  # appendonly yes          — enable AOF
+  # appendfsync everysec    — flush to disk every second (good balance)
+  # ----------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: reviewmesh-redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --appendonly yes
+      --appendfsync everysec
+      --loglevel notice
+      --dir /data
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # ----------------------------------------------------------
+  # Database Schema Migration (runs automatically before apps)
+  # ----------------------------------------------------------
+  migrate:
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    image: reviewmesh-gateway:dev
+    container_name: reviewmesh-migrate
+    command: ["alembic", "-c", "/app/packages/shared/alembic.ini", "upgrade", "head"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://reviewmesh:reviewmesh@postgres:5432/reviewmesh
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # ----------------------------------------------------------
+  # Gateway — FastAPI webhook receiver
+  # ----------------------------------------------------------
+  gateway:
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    image: reviewmesh-gateway:dev
+    container_name: reviewmesh-gateway
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://reviewmesh:reviewmesh@postgres:5432/reviewmesh
+      REDIS_URL: redis://redis:6379/0
+      GITHUB_APP_ID: ${GITHUB_APP_ID}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET}
+      GITHUB_PRIVATE_KEY_PATH: /app/keys/reviewmesh-github-app.2026-11-29.private-key.pem
+      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:-dev-admin-token}
+      LOG_LEVEL: INFO
+    volumes:
+      - ../keys:/app/keys:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ----------------------------------------------------------
+  # Orchestrator — LangGraph worker with Postgres checkpointing
+  # ----------------------------------------------------------
+  orchestrator:
+    build:
+      context: ..
+      dockerfile: services/orchestrator/Dockerfile
+    image: reviewmesh-orchestrator:dev
+    container_name: reviewmesh-orchestrator
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://reviewmesh:reviewmesh@postgres:5432/reviewmesh
+      REDIS_URL: redis://redis:6379/0
+      GITHUB_APP_ID: ${GITHUB_APP_ID}
+      GITHUB_PRIVATE_KEY_PATH: /app/keys/reviewmesh-github-app.2026-11-29.private-key.pem
+      AGENT_LOGIC_URL: http://agent-logic:8001
+      AGENT_SECURITY_URL: http://agent-security:8002
+      AGENT_TESTS_URL: http://agent-tests:8003
+      MCP_REPO_READER_URL: http://mcp-repo-reader:8011
+      LOG_LEVEL: INFO
+    volumes:
+      - ../keys:/app/keys:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  agent-logic:
+    build:
+      context: ..
+      dockerfile: services/agent-logic/Dockerfile
+    image: reviewmesh-agent-logic:dev
+    container_name: reviewmesh-agent-logic
+    restart: unless-stopped
+    environment:
+      MCP_REPO_READER_URL: http://mcp-repo-reader:8011
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LOG_LEVEL: INFO
+    ports:
+      - "8001:8001"
+
+  agent-security:
+    build:
+      context: ..
+      dockerfile: services/agent-security/Dockerfile
+    image: reviewmesh-agent-security:dev
+    container_name: reviewmesh-agent-security
+    restart: unless-stopped
+    environment:
+      MCP_ANALYSIS_URL: http://mcp-analysis:8010
+      MCP_REPO_READER_URL: http://mcp-repo-reader:8011
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LOG_LEVEL: INFO
+    ports:
+      - "8002:8002"
+
+  agent-tests:
+    build:
+      context: ..
+      dockerfile: services/agent-tests/Dockerfile
+    image: reviewmesh-agent-tests:dev
+    container_name: reviewmesh-agent-tests
+    restart: unless-stopped
+    environment:
+      MCP_REPO_READER_URL: http://mcp-repo-reader:8011
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LOG_LEVEL: INFO
+    ports:
+      - "8003:8003"
+
+  mcp-analysis:
+    build:
+      context: ..
+      dockerfile: services/mcp-analysis/Dockerfile
+    image: reviewmesh-mcp-analysis:dev
+    container_name: reviewmesh-mcp-analysis
+    restart: unless-stopped
+    group_add:
+      - "0"
+    environment:
+      SANDBOX_BACKEND: docker
+      ANALYZER_IMAGE: reviewmesh-analyzer:dev
+      MCP_REPO_READER_URL: http://mcp-repo-reader:8011
+      SANDBOX_SHARED_DIR: /sandbox
+      LOG_LEVEL: INFO
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - sandbox_data:/sandbox
+    ports:
+      - "8010:8010"
+
+  mcp-repo-reader:
+    build:
+      context: ..
+      dockerfile: services/mcp-repo-reader/Dockerfile
+    image: reviewmesh-mcp-repo-reader:dev
+    container_name: reviewmesh-mcp-repo-reader
+    restart: unless-stopped
+    environment:
+      GITHUB_APP_ID: ${GITHUB_APP_ID}
+      GITHUB_PRIVATE_KEY_PATH: /app/keys/reviewmesh-github-app.2026-11-29.private-key.pem
+      LOG_LEVEL: INFO
+    volumes:
+      - ../keys:/app/keys:ro
+    ports:
+      - "8011:8011"
+
+volumes:
+  postgres_data:
+  redis_data:
+  sandbox_data:

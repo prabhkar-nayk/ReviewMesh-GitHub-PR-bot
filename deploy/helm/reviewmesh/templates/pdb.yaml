@@ -1,0 +1,29 @@
+{{- $commonLabels := include "reviewmesh.labels" . -}}
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: gateway-pdb
+  labels:
+    app.kubernetes.io/name: gateway
+    {{- $commonLabels | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.gateway.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: orchestrator-pdb
+  labels:
+    app.kubernetes.io/name: orchestrator
+    {{- $commonLabels | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.pdb.orchestrator.minAvailable }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: orchestrator

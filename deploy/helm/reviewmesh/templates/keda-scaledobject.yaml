@@ -1,0 +1,25 @@
+{{- if .Values.keda.enabled }}
+{{- $commonLabels := include "reviewmesh.labels" . -}}
+
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: orchestrator-redis-streams-scaler
+  labels:
+    app.kubernetes.io/name: orchestrator
+    {{- $commonLabels | nindent 4 }}
+spec:
+  scaleTargetRef:
+    name: orchestrator
+  minReplicaCount: {{ .Values.keda.minReplicas }}
+  maxReplicaCount: {{ .Values.keda.maxReplicas }}
+  pollingInterval: {{ .Values.keda.pollingInterval }}
+  cooldownPeriod: {{ .Values.keda.cooldownPeriod }}
+  triggers:
+    - type: redis-streams
+      metadata:
+        address: {{ .Values.keda.redisAddress | quote }}
+        stream: {{ .Values.keda.streamName | quote }}
+        consumerGroup: {{ .Values.keda.consumerGroup | quote }}
+        pendingEntriesCount: {{ .Values.keda.pendingEntriesCount | quote }}
+{{- end }}

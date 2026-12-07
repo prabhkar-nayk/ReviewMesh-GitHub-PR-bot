@@ -1,0 +1,41 @@
+# Local kind / k3d overrides for ReviewMesh Helm chart.
+# Usage:
+#   helm upgrade --install reviewmesh deploy/helm/reviewmesh \
+#     -n reviewmesh --create-namespace \
+#     -f deploy/helm/reviewmesh/values-kind.yaml
+
+imageRegistry: "docker.io/library"
+imagePullPolicy: Never
+imageTag: "dev"
+
+analyzer:
+  image: "docker.io/library/reviewmesh-analyzer:dev"
+  timeoutSeconds: 60
+  memoryLimit: "512m"
+
+services:
+  gateway:
+    replicas: 1
+  orchestrator:
+    replicas: 1
+
+networkPolicies:
+  enabled: false
+
+keda:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+  redisAddress: "redis.reviewmesh.svc.cluster.local:6379"
+  pendingEntriesCount: "2"
+
+ingress:
+  enabled: false
+
+observability:
+  otelCollector:
+    enabled: true
+  grafanaDashboard:
+    enabled: true
+  prometheusRule:
+    enabled: false

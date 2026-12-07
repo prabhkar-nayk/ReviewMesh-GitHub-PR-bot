@@ -1,0 +1,11 @@
+{
+  "id": "seeded-11-missing-null-check",
+  "pr_number": 1011,
+  "title": "Seeded PR 11: missing-null-check",
+  "changed_files": [
+    {
+      "path": "v2/app/auth/profile.py",
+      "diff": "--- a/v2/app/auth/profile.py\n+++ b/v2/app/auth/profile.py\n@@ -0,0 +1,3 @@\n+def get_email_domain(user: dict) -> str:\n+    email = user.get(\"email\")\n+    return email.split(\"@\")[1]\n"
+    }
+  ]
+}
